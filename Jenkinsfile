@@ -1,16 +1,16 @@
 /**
  * Stage CI for EuroAsia One (client portal v2 FE).
  * Modelled on the Jenkinsfile of the deployed client-portal-fe (euroasia_clientportal_FE_jenkins_UAT)
- * and on Jenkinsfile.stage of the v2 API (one-be, euroasiasci_clientportal_BE).
+ * and on Jenkinsfile.stage of the v2 API (client-portal-be, euroasiasci_clientportal_BE).
  *
  * Script Path  : Jenkinsfile.stage
  * Credentials  : github-pat (checkout), ghcr-token (push to GHCR), the same IDs as the existing jobs.
  *
- * Builds ghcr.io/euroasiasci/one-fe, then triggers the platform deploy job with APPLICATION=one-fe,
- * which runs compose/dev/one-fe.yml from Euroasia_inspection_infrastructure on the shared dev VM
+ * Builds ghcr.io/euroasiasci/client-portal-fe, then triggers the platform deploy job with APPLICATION=client-portal-fe,
+ * which runs compose/dev/client-portal-fe.yml from Euroasia_inspection_infrastructure on the shared dev VM
  * (the one running the Inspection stack):
- *   FE   https://one.dev.euroasiasci.com      (host nginx -> 127.0.0.1:3005 -> container :8080)
- *   API  https://api.one.dev.euroasiasci.com  (one-be)
+ *   FE   https://one.dev.euroasiasci.com      (host nginx -> 127.0.0.1:3003 -> container :8080)
+ *   API  https://one.api.dev.euroasiasci.com  (client-portal-be)
  * webpack builds the bundle for FE_APP_ENV: the API URL and Entra IDs come from .env.stage in the app repo.
  * TODO before the first run: confirm REPO_URL and GIT_BRANCH.
  */
@@ -28,14 +28,14 @@ pipeline {
     }
 
     environment {
-        APP_NAME        = "one-fe"
+        APP_NAME        = "client-portal-fe"
         REPO_URL        = "https://github.com/ankittyagi140/euroasia_clientportal_FE.git"
         GIT_BRANCH      = "dev"
         DOCKER_BUILDKIT = "1"
         DOCKERFILE      = "Dockerfile"
         NODE_IMAGE      = "node:24-alpine"
 
-        // webpack build mode: selects .env.stage (API https://api.one.dev.euroasiasci.com/api/v1, Entra IDs).
+        // webpack build mode: selects .env.stage (API https://one.api.dev.euroasiasci.com/api/v1, Entra IDs).
         // To override one value for a single build, add e.g. --build-arg VITE_API_BASE_URL=... to docker build.
         FE_APP_ENV      = "stage"
 
@@ -68,7 +68,7 @@ pipeline {
             steps {
                 sh '''
                 set -eux
-                CI_CONTAINER="one-fe-ci-${BUILD_NUMBER}"
+                CI_CONTAINER="client-portal-fe-ci-${BUILD_NUMBER}"
                 docker rm -f "${CI_CONTAINER}" >/dev/null 2>&1 || true
                 cleanup() { docker rm -f "${CI_CONTAINER}" >/dev/null 2>&1 || true; }
                 trap cleanup EXIT
@@ -103,7 +103,7 @@ pipeline {
             steps {
                 sh '''
                 set -eux
-                SMOKE_CONTAINER="one-fe-smoke-${BUILD_NUMBER}"
+                SMOKE_CONTAINER="client-portal-fe-smoke-${BUILD_NUMBER}"
                 docker rm -f "${SMOKE_CONTAINER}" >/dev/null 2>&1 || true
                 cleanup() { docker rm -f "${SMOKE_CONTAINER}" >/dev/null 2>&1 || true; }
                 trap cleanup EXIT
